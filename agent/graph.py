@@ -7,6 +7,10 @@ from langgraph.graph import (
 
 from agent.state import ResearchState
 
+from nodes.router_node import (
+    router_node
+)
+
 from nodes.planner_node import (
     planner_node
 )
@@ -20,10 +24,29 @@ from nodes.summary_node import (
 )
 
 
+def route_question(
+    state: ResearchState
+):
+
+    return state.get(
+        "route",
+        "research"
+    )
+
+
 def build_research_graph():
 
     graph = StateGraph(
         ResearchState
+    )
+
+    # -----------------------------
+    # Nodes
+    # -----------------------------
+
+    graph.add_node(
+        "router",
+        router_node
     )
 
     graph.add_node(
@@ -41,10 +64,30 @@ def build_research_graph():
         summary_node
     )
 
+    # -----------------------------
+    # Start → Router
+    # -----------------------------
+
     graph.add_edge(
         START,
-        "planner"
+        "router"
     )
+
+    # -----------------------------
+    # Router → Research
+    # -----------------------------
+
+    graph.add_conditional_edges(
+        "router",
+        route_question,
+        {
+            "research": "planner"
+        }
+    )
+
+    # -----------------------------
+    # Research Pipeline
+    # -----------------------------
 
     graph.add_edge(
         "planner",

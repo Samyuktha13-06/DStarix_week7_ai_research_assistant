@@ -10,24 +10,28 @@ def test_research_graph():
     result = graph.invoke(
         {
             "question":
-                "What is artificial intelligence?"
+                "What are the latest developments in artificial intelligence?"
         }
     )
 
-    assert (
-        "research_queries"
-        in result
-    )
+    assert "route" in result
 
-    assert (
-        "research_results"
-        in result
-    )
+    assert result["route"] == "research"
+
+    assert "research_queries" in result
 
     assert len(
         result["research_queries"]
     ) > 0
 
+    assert "research_results" in result
+
     assert len(
         result["research_results"]
+    ) > 0
+
+    assert "final_answer" in result
+
+    assert len(
+        result["final_answer"]
     ) > 0

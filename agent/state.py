@@ -5,6 +5,8 @@ class ResearchState(TypedDict, total=False):
 
     question: str
 
+    route: str
+
     research_queries: List[str]
 
     research_results: str
