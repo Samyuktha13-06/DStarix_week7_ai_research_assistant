@@ -1,6 +1,10 @@
+import sys
 from agent.graph import (build_research_graph)
 
 def main():
+    # Reconfigure stdout to support printing unicode characters on Windows console
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
 
     graph = build_research_graph()
 

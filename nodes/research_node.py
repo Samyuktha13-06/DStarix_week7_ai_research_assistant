@@ -1,16 +1,20 @@
 from agent.state import ResearchState
 
+from utils.llm import (
+    generate_response
+)
+
+
 def research_node(
     state: ResearchState
+) -> ResearchState:
 
-) -> ResearchState: 
-   
-   question = state["question"]
+    question = state["question"]
 
-   return {
-    "final_answer": (
-        f"Research question received: {question}"
+    answer = generate_response(
+        question
     )
-    
-   }
 
+    return {
+        "final_answer": answer
+    }
