@@ -15,6 +15,10 @@ from nodes.search_node import (
     search_node
 )
 
+from nodes.summary_node import (
+    summary_node
+)
+
 
 def build_research_graph():
 
@@ -32,6 +36,11 @@ def build_research_graph():
         search_node
     )
 
+    graph.add_node(
+        "summary",
+        summary_node
+    )
+
     graph.add_edge(
         START,
         "planner"
@@ -44,6 +53,11 @@ def build_research_graph():
 
     graph.add_edge(
         "search",
+        "summary"
+    )
+
+    graph.add_edge(
+        "summary",
         END
     )
 

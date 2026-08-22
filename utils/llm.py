@@ -213,3 +213,90 @@ def generate_response_with_tools(
             dict.fromkeys(sources)
         )
     }
+
+def extract_sources(
+    research_results: str
+) -> list[str]:
+
+    sources = []
+
+    for line in research_results.splitlines():
+
+        if line.startswith("Source:"):
+
+            source = (
+                line.replace(
+                    "Source:",
+                    ""
+                )
+                .strip()
+            )
+
+            if source:
+                sources.append(source)
+
+    return list(
+        dict.fromkeys(sources)
+    )
+
+
+def generate_summary(
+    question: str,
+    research_results: str
+):
+
+    prompt = f"""
+You are an AI research assistant.
+
+Answer the user's research question using
+the research information provided below.
+
+Instructions:
+
+- Synthesize the information from the research.
+- Do not simply copy the retrieved text.
+- Give a clear and concise answer.
+- Organize the answer logically.
+- Do not invent information.
+- If the research does not contain enough information,
+  clearly say so.
+- Use only the provided research information.
+
+Research Question:
+{question}
+
+Research Information:
+{research_results}
+
+Provide the final research summary.
+"""
+
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=[
+            {
+                "role": "system",
+                "content":
+                    "You are a reliable research assistant."
+            },
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        max_tokens=700
+    )
+
+    answer = (
+        response
+        .choices[0]
+        .message
+        .content
+    )
+
+    return {
+        "answer": answer or "",
+        "sources": extract_sources(
+            research_results
+        )
+    }   
