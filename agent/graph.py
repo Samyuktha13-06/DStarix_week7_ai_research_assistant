@@ -9,6 +9,9 @@ from agent.state import ResearchState
 from nodes.chat_node import (
     chat_node
 )
+from nodes.tool_node import (
+    tool_node
+)
 from nodes.router_node import (
     router_node
 )
@@ -90,7 +93,8 @@ def build_research_graph():
     route_question,
     {
         "chat": "chat",
-        "research": "planner"
+        "research": "planner",
+         "tool": "tool"
     }
 )
 
