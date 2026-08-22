@@ -19,43 +19,109 @@ def router_node(
     state: ResearchState
 ) -> ResearchState:
 
-    question = state["question"]
+    question = state["question"].strip()
+
+    # --------------------------------
+    # Deterministic tool detection
+    # --------------------------------
+
+    tool_keywords = [
+        "+",
+        "-",
+        "*",
+        "/",
+        "%",
+        "calculate",
+        "compute",
+        "multiply",
+        "divide",
+        "addition",
+        "subtraction"
+    ]
+
+    if (
+        any(
+            symbol in question
+            for symbol in [
+                "+",
+                "*",
+                "/",
+                "%"
+            ]
+        )
+        or any(
+            keyword in question.lower()
+            for keyword in tool_keywords[5:]
+        )
+    ):
+        return {
+            "route": "tool"
+        }
+
+    # --------------------------------
+    # Simple conversational detection
+    # --------------------------------
+
+    chat_keywords = [
+        "hello",
+        "hi",
+        "hey",
+        "how are you",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "thanks",
+        "thank you",
+        "bye"
+    ]
+
+    if any(
+        phrase in question.lower()
+        for phrase in chat_keywords
+    ):
+        return {
+            "route": "chat"
+        }
+
+    # --------------------------------
+    # LLM-based routing
+    # --------------------------------
 
     prompt = f"""
 You are the routing component of an AI research assistant.
 
 Classify the user's request into exactly ONE
-of the following categories:
+of these categories:
 
-- chat
-  Use for simple conversational questions that
-  do not require external information.
+chat
+research
+tool
 
-- research
-  Use when the question requires factual information,
-  current information, multiple sources, or web research.
+Use these rules:
 
-- tool
-  Use when the request requires a specific tool
-  or calculation.
+chat:
+Simple conversation, greetings, casual questions,
+or questions that do not require external information.
 
-Return ONLY valid JSON in this format:
+research:
+Questions requiring factual information,
+current information, multiple sources,
+or web research.
 
-{{
-    "route": "chat"
-}}
+tool:
+Requests requiring a calculator or mathematical operation.
 
-or
+Return ONLY JSON:
 
-{{
-    "route": "research"
-}}
+{{"route": "chat"}}
 
 or
 
-{{
-    "route": "tool"
-}}
+{{"route": "research"}}
+
+or
+
+{{"route": "tool"}}
 
 User question:
 {question}
@@ -82,9 +148,7 @@ User question:
 
     try:
 
-        result = json.loads(
-            content
-        )
+        result = json.loads(content)
 
         route = result.get(
             "route",

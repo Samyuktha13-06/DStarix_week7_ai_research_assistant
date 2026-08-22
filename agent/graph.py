@@ -6,27 +6,13 @@ from langgraph.graph import (
 )
 
 from agent.state import ResearchState
-from nodes.chat_node import (
-    chat_node
-)
-from nodes.tool_node import (
-    tool_node
-)
-from nodes.router_node import (
-    router_node
-)
 
-from nodes.planner_node import (
-    planner_node
-)
-
-from nodes.search_node import (
-    search_node
-)
-
-from nodes.summary_node import (
-    summary_node
-)
+from nodes.router_node import router_node
+from nodes.chat_node import chat_node
+from nodes.planner_node import planner_node
+from nodes.search_node import search_node
+from nodes.summary_node import summary_node
+from nodes.tool_node import tool_node
 
 
 def route_question(
@@ -45,9 +31,7 @@ def build_research_graph():
         ResearchState
     )
 
-    # -----------------------------
     # Nodes
-    # -----------------------------
 
     graph.add_node(
         "router",
@@ -55,8 +39,8 @@ def build_research_graph():
     )
 
     graph.add_node(
-    "chat",
-    chat_node
+        "chat",
+        chat_node
     )
 
     graph.add_node(
@@ -73,54 +57,39 @@ def build_research_graph():
         "summary",
         summary_node
     )
-    
-    
-    # -----------------------------
-    # Start → Router
-    # -----------------------------
+
+    graph.add_node(
+        "tool",
+        tool_node
+    )
+
+    # START → Router
 
     graph.add_edge(
         START,
         "router"
     )
 
-    # -----------------------------
-    # Router → Research
-    # -----------------------------
+    # Router → Route
 
     graph.add_conditional_edges(
-    "router",
-    route_question,
-    {
-        "chat": "chat",
-        "research": "planner",
-         "tool": "tool"
-    }
-)
-
-    graph.add_edge(
-    "chat",
-    END
+        "router",
+        route_question,
+        {
+            "chat": "chat",
+            "research": "planner",
+            "tool": "tool"
+        }
     )
 
-    graph.add_edge(
-    "planner",
-    "search"
-    )
+    # Chat → END
 
     graph.add_edge(
-    "search",
-    "summary"
+        "chat",
+        END
     )
 
-    graph.add_edge(
-    "summary",
-    END
-    )
-
-    # -----------------------------
-    # Research Pipeline
-    # -----------------------------
+    # Research workflow
 
     graph.add_edge(
         "planner",
@@ -134,6 +103,13 @@ def build_research_graph():
 
     graph.add_edge(
         "summary",
+        END
+    )
+
+    # Tool → END
+
+    graph.add_edge(
+        "tool",
         END
     )
 
