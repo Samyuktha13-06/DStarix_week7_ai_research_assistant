@@ -5,6 +5,14 @@ from utils.config import (
     GROQ_API_KEY
 )
 
+from prompts.research_prompt import (
+    RESEARCH_SYSTEM_PROMPT
+)
+
+from tools.web_search import (
+    web_search
+)
+
 
 if not GROQ_API_KEY:
     raise ValueError(
@@ -21,6 +29,35 @@ client = Groq(
 MODEL_NAME = "openai/gpt-oss-20b"
 
 
+TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "web_search",
+            "description": (
+                "Search the web for information "
+                "related to a research question."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": (
+                            "The search query to use "
+                            "for finding research information."
+                        )
+                    }
+                },
+                "required": [
+                    "query"
+                ]
+            }
+        }
+    }
+]
+
+
 def generate_response(
     question: str
 ) -> str:
@@ -30,18 +67,149 @@ def generate_response(
         messages=[
             {
                 "role": "system",
-                "content": (
-                    "You are an AI research assistant. "
-                    "Answer the user's question clearly, "
-                    "accurately, and concisely."
-                )
+                "content": RESEARCH_SYSTEM_PROMPT
             },
             {
                 "role": "user",
                 "content": question
             }
         ],
+        tools=TOOLS,
+        tool_choice="auto",
         max_tokens=500
     )
 
-    return response.choices[0].message.content
+    message = response.choices[0].message
+
+    return message.content or ""
+
+
+def generate_response_with_tools(
+    question: str
+):
+
+    import json
+
+    messages = [
+        {
+            "role": "system",
+            "content": RESEARCH_SYSTEM_PROMPT
+        },
+        {
+            "role": "user",
+            "content": question
+        }
+    ]
+
+    response = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=messages,
+        tools=TOOLS,
+        tool_choice="auto",
+        max_tokens=500
+    )
+
+    message = response.choices[0].message
+
+    # --------------------------------------------------
+    # No tool required
+    # --------------------------------------------------
+
+    if not message.tool_calls:
+
+        return {
+            "answer": message.content or "",
+            "sources": []
+        }
+
+    # --------------------------------------------------
+    # Execute requested tools
+    # --------------------------------------------------
+
+    messages.append(
+        message
+    )
+
+    sources = []
+
+    for tool_call in message.tool_calls:
+
+        if tool_call.function.name == "web_search":
+
+            arguments = json.loads(
+                tool_call.function.arguments
+            )
+
+            search_query = arguments[
+                "query"
+            ]
+
+            result = web_search.invoke(
+                {
+                    "query": search_query
+                }
+            )
+
+            # Store source information
+            for block in result.split(
+                "\n\n---\n\n"
+            ):
+
+                lines = block.splitlines()
+
+                source_url = ""
+
+                for line in lines:
+
+                    if line.startswith(
+                        "Source:"
+                    ):
+
+                        source_url = (
+                            line.replace(
+                                "Source:",
+                                ""
+                            ).strip()
+                        )
+
+                if source_url:
+
+                    sources.append(
+                        source_url
+                    )
+
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id":
+                        tool_call.id,
+                    "content":
+                        result
+                }
+            )
+
+    # --------------------------------------------------
+    # Ask Groq to synthesize the results
+    # --------------------------------------------------
+
+    final_response = (
+        client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=messages,
+            max_tokens=700
+        )
+    )
+
+    final_answer = (
+        final_response
+        .choices[0]
+        .message
+        .content
+    )
+
+    return {
+        "answer": final_answer or "",
+        "sources": list(
+            dict.fromkeys(sources)
+        )
+    }
