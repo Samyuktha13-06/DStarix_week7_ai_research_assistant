@@ -6,7 +6,9 @@ from langgraph.graph import (
 )
 
 from agent.state import ResearchState
-
+from nodes.chat_node import (
+    chat_node
+)
 from nodes.router_node import (
     router_node
 )
@@ -50,6 +52,11 @@ def build_research_graph():
     )
 
     graph.add_node(
+    "chat",
+    chat_node
+    )
+
+    graph.add_node(
         "planner",
         planner_node
     )
@@ -63,7 +70,8 @@ def build_research_graph():
         "summary",
         summary_node
     )
-
+    
+    
     # -----------------------------
     # Start → Router
     # -----------------------------
@@ -78,11 +86,32 @@ def build_research_graph():
     # -----------------------------
 
     graph.add_conditional_edges(
-        "router",
-        route_question,
-        {
-            "research": "planner"
-        }
+    "router",
+    route_question,
+    {
+        "chat": "chat",
+        "research": "planner"
+    }
+)
+
+    graph.add_edge(
+    "chat",
+    END
+    )
+
+    graph.add_edge(
+    "planner",
+    "search"
+    )
+
+    graph.add_edge(
+    "search",
+    "summary"
+    )
+
+    graph.add_edge(
+    "summary",
+    END
     )
 
     # -----------------------------
