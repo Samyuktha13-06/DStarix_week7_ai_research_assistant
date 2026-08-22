@@ -1,21 +1,50 @@
 # pyrefly: ignore [missing-import]
 from langgraph.graph import (
-    StateGraph, START, END
+    StateGraph,
+    START,
+    END
 )
 
 from agent.state import ResearchState
 
-from nodes.research_node import (research_node)
+from nodes.planner_node import (
+    planner_node
+)
 
+from nodes.search_node import (
+    search_node
+)
 
 
 def build_research_graph():
 
-    graph = StateGraph(ResearchState)
+    graph = StateGraph(
+        ResearchState
+    )
 
-    graph.add_node("research", research_node)
+    graph.add_node(
+        "planner",
+        planner_node
+    )
 
-    graph.add_edge(START, "research")
-    graph.add_edge("research", END)
+    graph.add_node(
+        "search",
+        search_node
+    )
+
+    graph.add_edge(
+        START,
+        "planner"
+    )
+
+    graph.add_edge(
+        "planner",
+        "search"
+    )
+
+    graph.add_edge(
+        "search",
+        END
+    )
 
     return graph.compile()
