@@ -26,7 +26,7 @@ client = Groq(
 )
 
 
-MODEL_NAME = "openai/gpt-oss-20b"
+MODEL_NAME = "openai/gpt-oss-120b"
 
 
 TOOLS = [
@@ -151,32 +151,30 @@ def generate_response_with_tools(
             )
 
             # Store source information
-            for block in result.split(
-                "\n\n---\n\n"
-            ):
-
-                lines = block.splitlines()
-
-                source_url = ""
-
-                for line in lines:
-
-                    if line.startswith(
-                        "Source:"
-                    ):
-
-                        source_url = (
-                            line.replace(
-                                "Source:",
-                                ""
-                            ).strip()
-                        )
-
-                if source_url:
-
-                    sources.append(
-                        source_url
-                    )
+            if isinstance(result, list):
+                for res_dict in result:
+                    if isinstance(res_dict, dict):
+                        url = res_dict.get("url") or res_dict.get("source")
+                        title = res_dict.get("title", "Source")
+                        if url:
+                            sources.append({
+                                "title": title,
+                                "url": url
+                            })
+                tool_content = json.dumps(result)
+            else:
+                for block in str(result).split("\n\n---\n\n"):
+                    lines = block.splitlines()
+                    source_url = ""
+                    for line in lines:
+                        if line.startswith("Source:"):
+                            source_url = line.replace("Source:", "").strip()
+                    if source_url:
+                        sources.append({
+                            "title": "Source",
+                            "url": source_url
+                        })
+                tool_content = str(result)
 
             messages.append(
                 {
@@ -184,7 +182,7 @@ def generate_response_with_tools(
                     "tool_call_id":
                         tool_call.id,
                     "content":
-                        result
+                        tool_content
                 }
             )
 
@@ -207,44 +205,68 @@ def generate_response_with_tools(
         .content
     )
 
+    seen_urls = set()
+    deduped_sources = []
+    for s in sources:
+        url = s.get("url")
+        if url not in seen_urls:
+            seen_urls.add(url)
+            deduped_sources.append(s)
+
     return {
         "answer": final_answer or "",
-        "sources": list(
-            dict.fromkeys(sources)
-        )
+        "sources": deduped_sources
     }
 
 def extract_sources(
-    research_results: str
-) -> list[str]:
+    research_results
+) -> list[dict]:
+
+    if not research_results:
+        return []
 
     sources = []
+    seen_urls = set()
 
-    for line in research_results.splitlines():
+    if isinstance(research_results, str):
+        for line in research_results.splitlines():
+            if line.startswith("Source:"):
+                url = line.replace("Source:", "").strip()
+                if url and url not in seen_urls:
+                    seen_urls.add(url)
+                    sources.append({
+                        "title": "Source",
+                        "url": url
+                    })
+        return sources
 
-        if line.startswith("Source:"):
+    if isinstance(research_results, list):
+        for result in research_results:
+            if isinstance(result, dict):
+                url = result.get("url") or result.get("source")
+                title = result.get("title", "Source")
+                if url and url not in seen_urls:
+                    seen_urls.add(url)
+                    sources.append({
+                        "title": title,
+                        "url": url
+                    })
+        return sources
 
-            source = (
-                line.replace(
-                    "Source:",
-                    ""
-                )
-                .strip()
-            )
-
-            if source:
-                sources.append(source)
-
-    return list(
-        dict.fromkeys(sources)
-    )
+    return []
 
 
 def generate_summary(
     question: str,
-    research_results: str,
+    research_results,
     history: list = None
 ):
+
+    if not research_results:
+        return {
+            "answer": "No relevant research results were found to answer the question.",
+            "sources": []
+        }
 
     history_text = ""
     if history:
@@ -255,6 +277,24 @@ def generate_summary(
             elif message.type == "ai":
                 conversation.append(f"Assistant: {message.content}")
         history_text = "\n".join(conversation)
+
+    # Format structured results if it is a list of dicts
+    formatted_results = ""
+    if isinstance(research_results, list):
+        blocks = []
+        for result in research_results:
+            if isinstance(result, dict):
+                title = result.get("title", "Untitled")
+                content = result.get("content", "")[:800]
+                url = result.get("url") or result.get("source", "")
+                blocks.append(
+                    f"Title: {title}\n"
+                    f"Content: {content}\n"
+                    f"Source: {url}"
+                )
+        formatted_results = "\n\n---\n\n".join(blocks)
+    else:
+        formatted_results = str(research_results)
 
     prompt = f"""
 You are an AI research assistant.
@@ -285,7 +325,7 @@ Research Question:
 {question}
 
 Research Information:
-{research_results}
+{formatted_results}
 
 Provide the final research summary.
 """

@@ -12,7 +12,7 @@ client = Groq(
     api_key=GROQ_API_KEY
 )
 
-MODEL_NAME = "openai/gpt-oss-20b"
+MODEL_NAME = "openai/gpt-oss-120b"
 
 
 def router_node(

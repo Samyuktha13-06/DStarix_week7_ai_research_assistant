@@ -1,5 +1,9 @@
+from typing import List, Dict, Any
+
+# pyrefly: ignore [missing-import]
 from tavily import TavilyClient
 
+# pyrefly: ignore [missing-import]
 from langchain_core.tools import tool
 
 from utils.config import (
@@ -8,6 +12,7 @@ from utils.config import (
 
 
 if not TAVILY_API_KEY:
+
     raise ValueError(
         "TAVILY_API_KEY is not set. "
         "Please add it to your .env file."
@@ -22,15 +27,19 @@ client = TavilyClient(
 @tool
 def web_search(
     query: str
-) -> str:
+) -> List[Dict[str, Any]]:
     """
     Search the web for information related
     to a research question.
+
+    Returns structured search results
+    containing title, URL, content, and source.
     """
 
     response = client.search(
         query=query,
-        max_results=5
+        max_results=3,
+        search_depth="advanced"
     )
 
     results = response.get(
@@ -40,12 +49,9 @@ def web_search(
 
     if not results:
 
-        return (
-            "No relevant web search results "
-            "were found."
-        )
+        return []
 
-    formatted_results = []
+    structured_results = []
 
     for result in results:
 
@@ -64,12 +70,16 @@ def web_search(
             ""
         )
 
-        formatted_results.append(
-            f"Title: {title}\n"
-            f"Content: {content}\n"
-            f"Source: {url}"
-        )
+        structured_results.append({
 
-    return "\n\n---\n\n".join(
-        formatted_results
-    )
+            "title": title,
+
+            "url": url,
+
+            "content": content,
+
+            "source": url
+
+        })
+
+    return structured_results

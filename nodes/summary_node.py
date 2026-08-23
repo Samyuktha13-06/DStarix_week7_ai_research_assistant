@@ -25,7 +25,23 @@ def summary_node(
         history
     )
 
+    answer = result["answer"]
+    sources = result["sources"]
+
+    if sources:
+        sources_list = []
+        for s in sources:
+            title = s.get("title", "Source").strip()
+            url = s.get("url", "").strip()
+            if url:
+                sources_list.append(f"- [{title}]({url})")
+            elif title:
+                sources_list.append(f"- {title}")
+        
+        if sources_list:
+            answer += "\n\n### Sources\n" + "\n".join(sources_list)
+
     return {
-        "final_answer": result["answer"],
-        "sources": result["sources"]
+        "final_answer": answer,
+        "sources": sources
     }

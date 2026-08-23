@@ -10,9 +10,11 @@ def planner_node(
 ) -> ResearchState:
 
     question = state["question"]
+    history = state.get("history", [])
 
     queries = generate_research_queries(
-        question
+        question,
+        history
     )
 
     return {

@@ -7,7 +7,7 @@ from tools.web_search import web_search
 @tool
 def research_search(
     queries: list[str]
-) -> str:
+) -> list[dict]:
     """
     Search multiple research queries and combine
     the retrieved information into a single result.
@@ -15,25 +15,19 @@ def research_search(
 
     if not queries:
 
-        return (
-            "No research queries were provided."
-        )
+        return []
 
     all_results = []
 
     for query in queries:
 
-        result = web_search.invoke(
+        results = web_search.invoke(
             {
                 "query": query
             }
         )
 
-        all_results.append(
-            f"Research Query: {query}\n\n"
-            f"{result}"
-        )
+        if results and isinstance(results, list):
+            all_results.extend(results)
 
-    return "\n\n====================\n\n".join(
-        all_results
-    )
+    return all_results
