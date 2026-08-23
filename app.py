@@ -1,15 +1,14 @@
 import streamlit as st
 from agent.graph import build_research_graph
-from memory.conversation_memory import ConversationMemory
+from memory.conversation_memory import conversation_memory
 from langchain_core.messages import HumanMessage, AIMessage
 
-# Initialize graph and memory
+# Initialize graph
 @st.cache_resource
 def get_agent_graph():
     return build_research_graph()
 
 graph = get_agent_graph()
-memory = ConversationMemory()
 
 # Page config
 st.set_page_config(
@@ -121,12 +120,12 @@ with st.sidebar:
     
     # Clear Memory button
     if st.button("🗑️ Clear Chat Memory", use_container_width=True):
-        memory.clear(session_id)
+        conversation_memory.clear(session_id)
         st.success(f"Memory for session '{session_id}' cleared!")
         st.rerun()
 
 # Load history
-conversation_history = memory.get_history(session_id)
+conversation_history = conversation_memory.get_history(session_id)
 
 # Display Chat Messages
 st.markdown("### 💬 Conversation")
