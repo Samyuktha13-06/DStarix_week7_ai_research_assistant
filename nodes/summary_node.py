@@ -14,9 +14,15 @@ def summary_node(
         ""
     )
 
+    history = state.get(
+        "history",
+        []
+    )
+
     result = generate_summary(
         question,
-        research_results
+        research_results,
+        history
     )
 
     return {

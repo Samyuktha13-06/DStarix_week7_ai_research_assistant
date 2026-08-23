@@ -1,12 +1,20 @@
 from typing import TypedDict, List
 
+from langchain_core.messages import BaseMessage
+
 
 class ResearchState(TypedDict, total=False):
 
-    # Original user request
+    # Session
+    session_id: str
+
+    # User request
     question: str
 
-    # Router decision
+    # Conversation history
+    history: List[BaseMessage]
+
+    # Routing
     route: str
 
     # Research workflow
@@ -18,8 +26,8 @@ class ResearchState(TypedDict, total=False):
     tool_input: str
     tool_result: str
 
-    # Final response
-    final_answer: str
-
     # Research sources
     sources: List[str]
+
+    # Final response
+    final_answer: str

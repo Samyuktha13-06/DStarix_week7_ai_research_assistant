@@ -242,15 +242,34 @@ def extract_sources(
 
 def generate_summary(
     question: str,
-    research_results: str
+    research_results: str,
+    history: list = None
 ):
+
+    history_text = ""
+    if history:
+        conversation = []
+        for message in history:
+            if message.type == "human":
+                conversation.append(f"User: {message.content}")
+            elif message.type == "ai":
+                conversation.append(f"Assistant: {message.content}")
+        history_text = "\n".join(conversation)
 
     prompt = f"""
 You are an AI research assistant.
 
 Answer the user's research question using
 the research information provided below.
+"""
 
+    if history_text:
+        prompt += f"""
+Previous conversation history:
+{history_text}
+"""
+
+    prompt += f"""
 Instructions:
 
 - Synthesize the information from the research.

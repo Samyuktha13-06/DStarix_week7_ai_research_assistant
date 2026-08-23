@@ -4,9 +4,11 @@ from langgraph.graph import (
     START,
     END
 )
-
+from nodes.memory_node import memory_node
 from agent.state import ResearchState
-
+from nodes.memory_update_node import (
+    memory_update_node
+)
 from nodes.router_node import router_node
 from nodes.chat_node import chat_node
 from nodes.planner_node import planner_node
@@ -63,14 +65,29 @@ def build_research_graph():
         tool_node
     )
 
-    # START → Router
+    graph.add_node(
+        "memory",
+        memory_node
+    )
+
+    graph.add_node(
+        "memory_update",
+        memory_update_node
+    )
+
+    # START → Memory → Router
 
     graph.add_edge(
         START,
+        "memory"
+    )
+
+    graph.add_edge(
+        "memory",
         "router"
     )
 
-    # Router → Route
+    # Router → Route (Conditional Edges)
 
     graph.add_conditional_edges(
         "router",
@@ -82,14 +99,14 @@ def build_research_graph():
         }
     )
 
-    # Chat → END
+    # Chat → Memory Update
 
     graph.add_edge(
         "chat",
-        END
+        "memory_update"
     )
 
-    # Research workflow
+    # Research workflow (Planner → Search → Summary → Memory Update)
 
     graph.add_edge(
         "planner",
@@ -103,13 +120,20 @@ def build_research_graph():
 
     graph.add_edge(
         "summary",
-        END
+        "memory_update"
     )
 
-    # Tool → END
+    # Tool → Memory Update
 
     graph.add_edge(
         "tool",
+        "memory_update"
+    )
+
+    # Memory Update → END
+
+    graph.add_edge(
+        "memory_update",
         END
     )
 
